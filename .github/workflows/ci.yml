@@ -8,7 +8,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y fish
       - name: Install current ShellCheck
         run: |
@@ -34,8 +34,10 @@ jobs:
           - fish
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: bats-core/bats-action@3.0.0
+      - uses: actions/checkout@v7
+      - uses: bats-core/bats-action@4.1.0
+        with:
+          github-token: ${{ github.token }}
       - run: sudo apt-get update && sudo apt-get install -y zsh fish
       - run: bats tests
         env:
