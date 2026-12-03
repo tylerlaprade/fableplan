@@ -32,8 +32,8 @@ resolve() {
 }
 
 read -r request
-resolved_model=$(resolve "$model")
-resolved_advisor=${FAKE_CLAUDE_ADVISOR:-$(resolve "$advisor")}
+resolved_model=$(set -e; resolve "$model")
+resolved_advisor=${FAKE_CLAUDE_ADVISOR:-$(set -e; resolve "$advisor")}
 jq -cn \
   --argjson request "$request" \
   --arg model "$resolved_model" \
