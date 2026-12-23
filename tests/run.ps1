@@ -34,13 +34,15 @@ Remove-Item Function:fableplan
 $prompt = 'say "hello world" in C:\a path\'
 $encoding = [Console]::InputEncoding
 fableplan -p $prompt fail
-Check $LASTEXITCODE 37
+$launchExit = $LASTEXITCODE
 Check ([Console]::InputEncoding) $encoding
 $launch = Read-Launch
 Check ($launch[0..4] -join ' ') '--model opusplan --permission-mode plan --settings'
 if ($launch.Count -ne 9) { throw "Wrong argument list: $($launch | ConvertTo-Json -Compress)" }
 Check $launch[6] '-p'
 Check $launch[7] $prompt
+Check $launch[8] 'fail'
+Check $launchExit 37
 $settings = $launch[5] | ConvertFrom-Json
 Check $settings.env.ANTHROPIC_DEFAULT_OPUS_MODEL 'claude-fable-5-1'
 Check $settings.env.ANTHROPIC_DEFAULT_SONNET_MODEL 'claude-opus-5-5'

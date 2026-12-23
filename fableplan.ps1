@@ -19,6 +19,9 @@ function fableplan {
             } elseif ($value -eq '') {
                 '""'
             } else {
+                if ($windowsPowerShell -and $value -match '\s') {
+                    $value = $value -replace '(\\+)$', '$1$1'
+                }
                 $value -replace '(\\*)"', '$1$1\"'
             }
         }
@@ -71,11 +74,11 @@ function fableplan {
     }
 
     $claude = (Get-Command claude -CommandType Application)[0]
+    $windowsPowerShell = $PSVersionTable.PSEdition -eq 'Desktop'
     $PSNativeCommandArgumentPassing = 'Standard'
     $probe = ConvertTo-ClaudeArguments -p --bare --model opus --advisor fable --no-session-persistence `
         --settings (ConvertTo-Json $settings -Depth 100 -Compress) --input-format stream-json --output-format stream-json --verbose
     $OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $windowsPowerShell = $PSVersionTable.PSEdition -eq 'Desktop'
     if ($windowsPowerShell) { $inputEncoding = [Console]::InputEncoding }
     try {
         if ($windowsPowerShell) { [Console]::InputEncoding = $OutputEncoding }
