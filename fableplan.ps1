@@ -16,8 +16,10 @@ function fableplan {
         foreach ($value in $args) {
             if ($PSVersionTable.PSVersion -ge [version]'7.3') {
                 $value
+            } elseif ($value -eq '') {
+                '""'
             } else {
-                '"' + ($value -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+                $value -replace '(\\*)"', '$1$1\"'
             }
         }
     }

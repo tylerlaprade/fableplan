@@ -38,7 +38,7 @@ Check $LASTEXITCODE 37
 Check ([Console]::InputEncoding) $encoding
 $launch = Read-Launch
 Check ($launch[0..4] -join ' ') '--model opusplan --permission-mode plan --settings'
-Check $launch.Count 9
+if ($launch.Count -ne 9) { throw "Wrong argument list: $($launch | ConvertTo-Json -Compress)" }
 Check $launch[6] '-p'
 Check $launch[7] $prompt
 $settings = $launch[5] | ConvertFrom-Json
