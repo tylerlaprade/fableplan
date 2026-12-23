@@ -52,5 +52,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: go build -p 2 -o "$env:RUNNER_TEMP\claude.exe" tests/claude.go
-      - shell: ${{ matrix.shell }}
-        run: ./tests/run.ps1
+      - run: ${{ matrix.shell }} -NoProfile -File tests/run.ps1
