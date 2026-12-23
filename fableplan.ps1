@@ -12,18 +12,37 @@ function fableplan {
         }
     }
 
-    function ConvertTo-ClaudeArguments {
-        foreach ($value in $args) {
-            if ($PSVersionTable.PSVersion -ge [version]'7.3') {
-                $value
-            } elseif ($value -eq '') {
-                '""'
-            } else {
-                if ($windowsPowerShell -and $value -match '\s') {
-                    $value = $value -replace '(\\+)$', '$1$1'
-                }
-                $value -replace '(\\*)"', '$1$1\"'
+    function Invoke-Claude($request) {
+        if ($PSVersionTable.PSVersion -ge [version]'7.3') {
+            $PSNativeCommandArgumentPassing = 'Standard'
+            if ($request) { $request | & $claude @args } else { & $claude @args }
+            return
+        }
+
+        $start = [Diagnostics.ProcessStartInfo]::new()
+        $start.FileName = $claude.Source
+        $start.WorkingDirectory = $PWD.ProviderPath
+        $start.UseShellExecute = $false
+        $start.Arguments = ($args | ForEach-Object {
+            '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+        }) -join ' '
+        $start.RedirectStandardInput = [bool]$request
+        $start.RedirectStandardOutput = $request -or $args -ccontains '-p' -or $args -ccontains '--print'
+        if ($start.RedirectStandardOutput) { $start.StandardOutputEncoding = [Text.Encoding]::UTF8 }
+
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            if ($request) {
+                $process.StandardInput.WriteLine($request)
+                $process.StandardInput.Close()
             }
+            if ($start.RedirectStandardOutput) {
+                while ($null -ne ($line = $process.StandardOutput.ReadLine())) { $line }
+            }
+            $process.WaitForExit()
+            $global:LASTEXITCODE = $process.ExitCode
+        } finally {
+            $process.Dispose()
         }
     }
 
@@ -75,16 +94,13 @@ function fableplan {
 
     $claude = (Get-Command claude -CommandType Application)[0]
     $windowsPowerShell = $PSVersionTable.PSEdition -eq 'Desktop'
-    $PSNativeCommandArgumentPassing = 'Standard'
-    $probe = ConvertTo-ClaudeArguments -p --bare --model opus --advisor fable --no-session-persistence `
-        --settings (ConvertTo-Json $settings -Depth 100 -Compress) --input-format stream-json --output-format stream-json --verbose
-    $OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $request = '{"type":"control_request","request_id":"fableplan","request":{"subtype":"get_settings"}}'
     if ($windowsPowerShell) { $inputEncoding = [Console]::InputEncoding }
     try {
-        if ($windowsPowerShell) { [Console]::InputEncoding = $OutputEncoding }
-        $response = '{"type":"control_request","request_id":"fableplan","request":{"subtype":"get_settings"}}' |
-            & $claude @probe | ForEach-Object { ConvertFrom-Json $_ } |
-            Where-Object { $_.response.request_id -eq 'fableplan' }
+        if ($windowsPowerShell) { [Console]::InputEncoding = [Text.UTF8Encoding]::new($false) }
+        $response = Invoke-Claude $request -p --bare --model opus --advisor fable --no-session-persistence `
+            --settings (ConvertTo-Json $settings -Depth 100 -Compress) --input-format stream-json --output-format stream-json --verbose |
+            ForEach-Object { ConvertFrom-Json $_ } | Where-Object { $_.response.request_id -eq 'fableplan' }
     } finally {
         if ($windowsPowerShell) { [Console]::InputEncoding = $inputEncoding }
     }
@@ -123,7 +139,6 @@ function fableplan {
         $environment | Add-Member ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION "$($models.Fable) in plan mode, $($models.Opus) otherwise"
     }
 
-    $launch = ConvertTo-ClaudeArguments --model opusplan --permission-mode plan `
+    Invoke-Claude $null --model opusplan --permission-mode plan `
         --settings (ConvertTo-Json $settings -Depth 100 -Compress) @forward
-    & $claude @launch
 }
