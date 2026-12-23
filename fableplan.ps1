@@ -16,10 +16,8 @@ function fableplan {
         foreach ($value in $args) {
             if ($PSVersionTable.PSVersion -ge [version]'7.3') {
                 $value
-            } elseif ($value -eq '') {
-                '""'
             } else {
-                $value -replace '(\\*)"', '$1$1\"'
+                '"' + ($value -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
             }
         }
     }
@@ -75,9 +73,16 @@ function fableplan {
     $probe = ConvertTo-ClaudeArguments -p --bare --model opus --advisor fable --no-session-persistence `
         --settings (ConvertTo-Json $settings -Depth 100 -Compress) --input-format stream-json --output-format stream-json --verbose
     $OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $response = '{"type":"control_request","request_id":"fableplan","request":{"subtype":"get_settings"}}' |
-        & $claude @probe | ForEach-Object { ConvertFrom-Json $_ } |
-        Where-Object { $_.response.request_id -eq 'fableplan' }
+    $windowsPowerShell = $PSVersionTable.PSEdition -eq 'Desktop'
+    if ($windowsPowerShell) { $inputEncoding = [Console]::InputEncoding }
+    try {
+        if ($windowsPowerShell) { [Console]::InputEncoding = $OutputEncoding }
+        $response = '{"type":"control_request","request_id":"fableplan","request":{"subtype":"get_settings"}}' |
+            & $claude @probe | ForEach-Object { ConvertFrom-Json $_ } |
+            Where-Object { $_.response.request_id -eq 'fableplan' }
+    } finally {
+        if ($windowsPowerShell) { [Console]::InputEncoding = $inputEncoding }
+    }
     if ($LASTEXITCODE -ne 0) { throw "fableplan: Claude Code settings lookup exited with $LASTEXITCODE" }
     $result = $response.response.response
     $models = @{Fable = $result.applied.advisor; Opus = $result.applied.model}

@@ -32,8 +32,10 @@ Remove-Item Function:fableplan
 . $PROFILE
 
 $prompt = 'say "hello world" in C:\a path\'
+$encoding = [Console]::InputEncoding
 fableplan -p $prompt fail
 Check $LASTEXITCODE 37
+Check ([Console]::InputEncoding) $encoding
 $launch = Read-Launch
 Check ($launch[0..4] -join ' ') '--model opusplan --permission-mode plan --settings'
 Check $launch.Count 9
