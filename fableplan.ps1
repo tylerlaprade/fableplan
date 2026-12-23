@@ -74,6 +74,7 @@ function fableplan {
     $PSNativeCommandArgumentPassing = 'Standard'
     $probe = ConvertTo-ClaudeArguments -p --bare --model opus --advisor fable --no-session-persistence `
         --settings (ConvertTo-Json $settings -Depth 100 -Compress) --input-format stream-json --output-format stream-json --verbose
+    $OutputEncoding = [Text.UTF8Encoding]::new($false)
     $response = '{"type":"control_request","request_id":"fableplan","request":{"subtype":"get_settings"}}' |
         & $claude @probe | ForEach-Object { ConvertFrom-Json $_ } |
         Where-Object { $_.response.request_id -eq 'fableplan' }

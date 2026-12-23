@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 )
@@ -14,8 +15,12 @@ func main() {
 			ID      string `json:"request_id"`
 			Request struct{ Subtype string }
 		}
-		if err := json.NewDecoder(os.Stdin).Decode(&request); err != nil || request.Request.Subtype != "get_settings" {
-			panic("expected get_settings")
+		input, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			panic(err)
+		}
+		if err := json.Unmarshal(input, &request); err != nil || request.Request.Subtype != "get_settings" {
+			panic(fmt.Sprintf("expected get_settings, received %q: %v", input, err))
 		}
 		flag := func(name string) string { return args[slices.Index(args, name)+1] }
 		if flag("--model") != "opus" || flag("--advisor") != "fable" || !slices.Contains(args, "--no-session-persistence") {
