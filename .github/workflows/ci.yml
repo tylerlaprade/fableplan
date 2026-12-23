@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y fish
+      - name: Install current ShellCheck
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install shellcheck
+          echo /home/linuxbrew/.linuxbrew/bin >>"$GITHUB_PATH"
+      - run: curl -fsSL -o "$HOME/.shellcheckrc" https://raw.githubusercontent.com/tylerlaprade/dotfiles/master/.shellcheckrc
+      - run: shellcheck --shell=bash fableplan.sh
+      - run: shellcheck tests/bin/claude tests/run.sh tests/fableplan.bats
+      - run: fish --no-execute fableplan.fish
+      - run: fish --no-execute tests/run.fish
+      - run: |
+          for file in fableplan.fish tests/run.fish; do
+            fish_indent "$file" | diff -u "$file" -
+          done
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell:
+          - bash
+          - zsh
+          - fish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bats-core/bats-action@4.1.0
+        with:
+          github-token: ${{ github.token }}
+      - run: sudo apt-get update && sudo apt-get install -y zsh fish
+      - run: bats tests
+        env:
+          FABLEPLAN_SHELL: ${{ matrix.shell }}
