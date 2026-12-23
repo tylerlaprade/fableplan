@@ -42,3 +42,14 @@ jobs:
       - run: bats tests
         env:
           FABLEPLAN_SHELL: ${{ matrix.shell }}
+
+  powershell:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v7
+      - run: go build -p 2 -o "$env:RUNNER_TEMP\claude.exe" tests/claude.go
+      - run: ${{ matrix.shell }} -NoProfile -File tests/run.ps1

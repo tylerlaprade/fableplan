@@ -12,7 +12,7 @@ fableplan --resume <id>    # resume a session by ID in plan mode
 
 ## Install
 
-Requires Claude Code 2.1.280 or later and `jq` 1.7 or later.
+Requires Claude Code 2.1.280 or later. Bash, zsh, and fish also need `jq` 1.7 or later.
 
 **bash and zsh** — clone and source it:
 
@@ -35,6 +35,15 @@ For Oh My Zsh, clone the repository into `${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plu
 ```sh
 git clone https://github.com/tylerlaprade/fableplan ~/.fableplan
 ln -s ~/.fableplan/fableplan.fish ~/.config/fish/functions/fableplan.fish
+```
+
+**Windows PowerShell 5.1 and PowerShell 7** — add Fableplan to your profile:
+
+```powershell
+git clone https://github.com/tylerlaprade/fableplan "$HOME\.fableplan"
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+Add-Content -LiteralPath $PROFILE -Value ("`n" + '. "$HOME\.fableplan\fableplan.ps1"')
+. "$HOME\.fableplan\fableplan.ps1"
 ```
 
 **Uninstall:** remove the source line or plugin entry, then delete `~/.fableplan`.
