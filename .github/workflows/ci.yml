@@ -9,6 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Vet the Windows test executable
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: go vet -p 2 tests/claude.go
       - run: sudo apt-get update && sudo apt-get install -y fish
       - name: Install current ShellCheck
         run: |
