@@ -1,5 +1,5 @@
 # fableplan — the latest Fable plans, the latest Opus executes.
-# Mechanism, economics, and caveats: see README.md in this directory.
+# Mechanism, economics, and caveats: see docs/details.md.
 #
 # Re-points opusplan's two halves through --settings, which outranks the `env`
 # block of user, project, and local settings and lasts for this invocation
